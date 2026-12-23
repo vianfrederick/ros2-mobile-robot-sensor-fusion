@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'circle_driver = robot_controller.circle_driver:main',
+            'drive_distance = robot_controller.drive_distance:main'
         ],
     },
 )
