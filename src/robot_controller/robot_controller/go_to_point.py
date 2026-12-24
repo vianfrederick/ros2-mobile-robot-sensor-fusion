@@ -9,12 +9,14 @@ from robot_controller.utils import quaternion_to_yaw, normalize_angle
 class GoToPoint(Node):
     def __init__(self, node_name):
         super().__init__(node_name)
-        self.declare_parameter('linear_speed', 0.1)
-        self.declare_parameter('angular_speed', 0.3)
+        self.declare_parameter('max_linear_speed', 0.2)
+        self.declare_parameter('max_angular_speed', 1.0)
         self.declare_parameter('goal_tolerance',0.05)
         self.declare_parameter('angle_tolerance',0.1)
         self.declare_parameter('goal_pose_x',1.0)
         self.declare_parameter('goal_pose_y',1.0)
+        self.declare_parameter('kp_linear',0.5)
+        self.declare_parameter('kp_angular',1.0)
         self.start_position_x = None
         self.start_position_y = None
         self.start_heading = None
@@ -35,20 +37,24 @@ class GoToPoint(Node):
         target_distance = math.hypot(dy,dx)
         target_heading  = math.atan2(dy,dx)
         heading_difference = normalize_angle(target_heading - self.current_heading)
+        kp_linear = self.get_parameter('kp_linear').value
+        kp_angular = self.get_parameter('kp_angular').value
+        max_linear_speed = self.get_parameter('max_linear_speed').value
+        max_angular_speed = self.get_parameter('max_angular_speed').value
         input_command = Twist()
 
         if target_distance < self.get_parameter('goal_tolerance').value:
-            end_message = f"Robot stopped at x: {self.current_x:.3f}, y: {self.current_y:.3f} and with a heading of {self.current_heading:.3f}"
+            end_message = f"Robot stopped at x: {self.current_x:.3f}, y: {self.current_y:.3f} and with a heading of {math.degrees(self.current_heading):.3f}"
             self.get_logger().info(end_message)
             self.timer.cancel()
             self.stop_robot()
             return        
         elif abs(heading_difference) >= self.get_parameter('angle_tolerance').value:
-            input_command.angular.z = math.copysign(self.get_parameter('angular_speed').value,heading_difference)
+            input_command.angular.z = max(-max_angular_speed, min(kp_angular*heading_difference,max_angular_speed))
             input_command.linear.x = 0.0
         else:
-            input_command.linear.x = self.get_parameter('linear_speed').value
-            input_command.angular.z = 0.0
+            input_command.linear.x = min(kp_linear*target_distance, max_linear_speed)
+            input_command.angular.z = max(-max_angular_speed, min(kp_angular*heading_difference,max_angular_speed))
 
         self.publisher.publish(input_command)     
             
@@ -64,7 +70,7 @@ class GoToPoint(Node):
             self.start_position_x = msg.pose.pose.position.x
             self.start_position_y = msg.pose.pose.position.y
             self.start_heading = quaternion_to_yaw(msg.pose.pose.orientation)
-            start_message = f"Robot started at x: {self.start_position_x:.3f}, y: {self.start_position_y:.3f} and with a heading of {self.start_heading:.3f}"
+            start_message = f"Robot started at x: {self.start_position_x:.3f}, y: {self.start_position_y:.3f} and with a heading of {math.degrees(self.start_heading):.3f}"
             self.get_logger().info(start_message)
 
         self.current_x = msg.pose.pose.position.x
