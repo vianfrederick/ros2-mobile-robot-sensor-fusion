@@ -27,7 +27,8 @@ setup(
             'circle_driver = robot_controller.circle_driver:main',
             'drive_distance = robot_controller.drive_distance:main',
             'heading_monitor = robot_controller.heading_monitor:main',
-            'go_to_point = robot_controller.go_to_point:main'
+            'go_to_point = robot_controller.go_to_point:main',
+            'run_recorder = robot_controller.run_recorder:main'
         ],
     },
 )
