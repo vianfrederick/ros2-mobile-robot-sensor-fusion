@@ -10,6 +10,8 @@ class GoToPoint(Node):
     def __init__(self, node_name):
         super().__init__(node_name)
         self.declare_parameter('max_linear_speed', 0.2)
+        self.declare_parameter('max_linear_acceleration',0.5)
+        self.declare_parameter('max_angular_acceleration',2.0)
         self.declare_parameter('max_angular_speed', 1.0)
         self.declare_parameter('goal_tolerance',0.05)
         self.declare_parameter('angle_tolerance',0.1)
@@ -17,6 +19,9 @@ class GoToPoint(Node):
         self.declare_parameter('goal_pose_y',1.0)
         self.declare_parameter('kp_linear',0.5)
         self.declare_parameter('kp_angular',1.0)
+        self.dt = 0.1
+        self.last_linear_cmd = 0.0
+        self.last_angular_cmd = 0.0
         self.start_position_x = None
         self.start_position_y = None
         self.start_heading = None
@@ -25,11 +30,12 @@ class GoToPoint(Node):
         self.current_heading = None
         self.publisher = self.create_publisher(Twist,'cmd_vel',10)
         self.create_subscription(Odometry,'odom',self.subscription_callback,10)
-        self.timer = self.create_timer(0.1,self.control_loop)
+        self.timer = self.create_timer(self.dt,self.control_loop)
 
     def control_loop(self):
         if self.start_heading is None:
             return
+
         goal_pose_x = self.get_parameter('goal_pose_x').value
         goal_pose_y = self.get_parameter('goal_pose_y').value
         dx = goal_pose_x - self.current_x
@@ -41,6 +47,11 @@ class GoToPoint(Node):
         kp_angular = self.get_parameter('kp_angular').value
         max_linear_speed = self.get_parameter('max_linear_speed').value
         max_angular_speed = self.get_parameter('max_angular_speed').value
+        max_linear_acceleration = self.get_parameter('max_linear_acceleration').value
+        max_angular_acceleration = self.get_parameter('max_angular_acceleration').value
+        max_linear_step = max_linear_acceleration*self.dt
+        max_angular_step = max_angular_acceleration*self.dt
+
         input_command = Twist()
 
         if target_distance < self.get_parameter('goal_tolerance').value:
@@ -50,11 +61,22 @@ class GoToPoint(Node):
             self.stop_robot()
             return        
         elif abs(heading_difference) >= self.get_parameter('angle_tolerance').value:
-            input_command.angular.z = max(-max_angular_speed, min(kp_angular*heading_difference,max_angular_speed))
-            input_command.linear.x = 0.0
+            current_angular_command = kp_angular*heading_difference
+            current_linear_command = 0.0
+            angular_rate_limited = max(self.last_angular_cmd-max_angular_step, min(current_angular_command,self.last_angular_cmd+max_angular_step))
+            linear_rate_limited = max(self.last_linear_cmd-max_linear_step,min(current_linear_command,self.last_linear_cmd+max_linear_step))
+            input_command.linear.x = min(linear_rate_limited, max_linear_speed)
+            input_command.angular.z = max(-max_angular_speed,min(angular_rate_limited,max_angular_speed))
         else:
-            input_command.linear.x = min(kp_linear*target_distance, max_linear_speed)
-            input_command.angular.z = max(-max_angular_speed, min(kp_angular*heading_difference,max_angular_speed))
+            current_angular_command = kp_angular*heading_difference
+            current_linear_command = kp_linear*target_distance
+            angular_rate_limited = max(self.last_angular_cmd-max_angular_step, min(current_angular_command,self.last_angular_cmd+max_angular_step))
+            linear_rate_limited = max(self.last_linear_cmd-max_linear_step,min(current_linear_command,self.last_linear_cmd+max_linear_step))
+            input_command.linear.x = min(linear_rate_limited, max_linear_speed)
+            input_command.angular.z = max(-max_angular_speed, min(angular_rate_limited,max_angular_speed))
+
+        self.last_linear_cmd = input_command.linear.x
+        self.last_angular_cmd = input_command.angular.z
 
         self.publisher.publish(input_command)     
             
