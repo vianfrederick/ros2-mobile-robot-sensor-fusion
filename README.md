@@ -46,7 +46,8 @@ sudo apt install ros-humble-turtlebot3* ros-humble-gazebo-ros-pkgs python3-matpl
 
 # build
 git clone https://github.com/vianfrederick/ros2-mobile-robot-sensor-fusion.git mobile_robot_ws
-cd mobile_robot_ws
+cd mobile_robot_ws  
+mkdir -p data
 colcon build --symlink-install
 source install/setup.bash
 export TURTLEBOT3_MODEL=burger
