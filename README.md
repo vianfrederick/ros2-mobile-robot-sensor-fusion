@@ -141,7 +141,7 @@ Comparing commanded and actual speeds (computed from odometry) showed that **eve
 
 ## Author
 
-<YOUR_NAME> · <LinkedIn URL or email>
+Vian Frederick (www.linkedin.com/in/vian-frederick-035b74157)
 
 ## License
 
