@@ -13,10 +13,10 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='vian',
+    maintainer='Vian Frederick',
     maintainer_email='vianfrederick@gmail.com',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    description='Closed-loop control and recording nodes for a TurtleBot3 in Gazebo: go-to-point P-controller with saturation and acceleration limits, and a run recorder for analysis.',
+    license='MIT',
     extras_require={
         'test': [
             'pytest',
